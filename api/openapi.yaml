@@ -1,0 +1,192 @@
+openapi: 3.1.0
+info:
+  title: AppIt Kernel API
+  version: 0.1.0
+  description: HTTP REST and SSE API exposed by appit-kernel. Part 1 covers health, models, apps, files, snapshots, and bundles.
+servers:
+  - {url: "http://127.0.0.1:8080", description: Local kernel instance}
+security:
+  - bearerAuth: []
+  - {}
+paths:
+  /health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        "200":
+          description: Service healthy
+          content: {application/json: {schema: {type: object, required: [status], properties: {status: {type: string, const: ok}, version: {type: string}}}}}
+  /api/v1/models:
+    get:
+      summary: List available LLM models
+      responses:
+        "200":
+          description: Available models
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/ModelInfo"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+  /api/v1/apps:
+    get:
+      summary: List apps
+      responses:
+        "200":
+          description: App list
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/App"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+    post:
+      summary: Create app
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/CreateAppRequest"}}}
+      responses:
+        "201":
+          description: App created
+          content: {application/json: {schema: {$ref: "#/components/schemas/App"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+  /api/v1/apps/import:
+    post:
+      summary: Import an HTML file or .zip/.appit.zip bundle
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties: {file: {type: string, format: binary}, name: {type: string, maxLength: 80}}
+      responses:
+        "201":
+          description: App imported
+          content: {application/json: {schema: {$ref: "#/components/schemas/App"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+  /api/v1/apps/{appId}:
+    parameters: [{$ref: "#/components/parameters/AppId"}]
+    get:
+      summary: Get app metadata
+      responses:
+        "200":
+          description: App details
+          content: {application/json: {schema: {$ref: "#/components/schemas/App"}}}
+        "404": {$ref: "#/components/responses/Error"}
+    patch:
+      summary: Update app metadata
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/UpdateAppRequest"}}}
+      responses:
+        "200":
+          description: App updated
+          content: {application/json: {schema: {$ref: "#/components/schemas/App"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      summary: Delete app and its workspace
+      responses:
+        "204": {description: App deleted}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/apps/{appId}/files:
+    parameters: [{$ref: "#/components/parameters/AppId"}]
+    get:
+      summary: List workspace files
+      responses:
+        "200":
+          description: Workspace file tree
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/FileEntry"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/apps/{appId}/files/{path}:
+    parameters: [{$ref: "#/components/parameters/AppId"}, {name: path, in: path, required: true, schema: {type: string}}]
+    get:
+      summary: Read workspace file
+      responses:
+        "200":
+          description: File content
+          content: {application/json: {schema: {$ref: "#/components/schemas/FileContent"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    put:
+      summary: Write or update workspace file
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/FileContent"}}}
+      responses:
+        "200":
+          description: File saved
+          content: {application/json: {schema: {$ref: "#/components/schemas/FileEntry"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      summary: Delete workspace file
+      responses:
+        "204": {description: File deleted}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/apps/{appId}/snapshots:
+    parameters: [{$ref: "#/components/parameters/AppId"}]
+    get:
+      summary: List immutable snapshots
+      responses:
+        "200":
+          description: Snapshot list
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Snapshot"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/apps/{appId}/snapshots/{snapshotId}/diff:
+    parameters: [{$ref: "#/components/parameters/AppId"}, {name: snapshotId, in: path, required: true, schema: {type: string}}]
+    get:
+      summary: Diff snapshot against current workspace (or optional base query param)
+      parameters: [{name: base, in: query, required: false, schema: {type: string}}]
+      responses:
+        "200":
+          description: File diffs
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/FileDiff"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/apps/{appId}/snapshots/{snapshotId}/rollback:
+    parameters: [{$ref: "#/components/parameters/AppId"}, {name: snapshotId, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: Rollback workspace to snapshot
+      responses:
+        "200":
+          description: New snapshot created from rollback
+          content: {application/json: {schema: {$ref: "#/components/schemas/Snapshot"}}}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/apps/{appId}/bundles:
+    parameters: [{$ref: "#/components/parameters/AppId"}]
+    post:
+      summary: Validate and package workspace as .appit.zip
+      responses:
+        "201":
+          description: Bundle created
+          content: {application/json: {schema: {$ref: "#/components/schemas/BundleMeta"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/apps/{appId}/bundles/{bundleId}:
+    parameters: [{$ref: "#/components/parameters/AppId"}, {name: bundleId, in: path, required: true, schema: {type: string}}]
+    get:
+      summary: Download packaged .appit.zip bundle
+      responses:
+        "200":
+          description: Zip bundle archive
+          headers: {X-AppIt-SHA256: {schema: {type: string}}}
+          content: {application/zip: {schema: {type: string, format: binary}}}
+        "404": {$ref: "#/components/responses/Error"}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer}
+  parameters:
+    AppId: {name: appId, in: path, required: true, schema: {type: string}}
+  responses:
+    Error:
+      description: Error response
+      content: {application/json: {schema: {$ref: "#/components/schemas/ErrorResponse"}}}
+  schemas:
+    ErrorResponse: {type: object, required: [code, message], properties: {code: {type: string}, message: {type: string}, details: {type: object, additionalProperties: true}}}
+    ModelInfo: {type: object, required: [id, provider, name], properties: {id: {type: string}, provider: {type: string}, name: {type: string}, supportsTools: {type: boolean}}}
+    App: {type: object, required: [id, name, version, entry, createdAt, updatedAt], properties: {id: {type: string}, name: {type: string}, description: {type: string}, version: {type: string}, entry: {type: string}, currentSnapshotId: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}}
+    CreateAppRequest: {type: object, required: [name], properties: {name: {type: string, minLength: 1, maxLength: 80}, description: {type: string, maxLength: 500}, entry: {type: string, default: index.html}}}
+    UpdateAppRequest: {type: object, properties: {name: {type: string, minLength: 1, maxLength: 80}, description: {type: string, maxLength: 500}, entry: {type: string}}}
+    FileEntry: {type: object, required: [path, sizeBytes, sha256], properties: {path: {type: string}, sizeBytes: {type: integer, format: int64}, sha256: {type: string}, updatedAt: {type: string, format: date-time}}}
+    FileContent: {type: object, required: [path, content], properties: {path: {type: string}, content: {type: string}, encoding: {type: string, enum: [utf-8, base64], default: utf-8}}}
+    Snapshot: {type: object, required: [id, appId, message, createdAt], properties: {id: {type: string}, appId: {type: string}, message: {type: string}, rootHash: {type: string}, createdAt: {type: string, format: date-time}}}
+    FileDiff: {type: object, required: [path, status, patch], properties: {path: {type: string}, status: {type: string, enum: [added, modified, deleted]}, patch: {type: string}}}
+    BundleMeta: {type: object, required: [id, appId, version, sha256, sizeBytes, createdAt], properties: {id: {type: string}, appId: {type: string}, version: {type: string}, sha256: {type: string}, sizeBytes: {type: integer, format: int64}, createdAt: {type: string, format: date-time}}}
