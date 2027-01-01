@@ -6,14 +6,14 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "manifestVersion",
+    "version",
     "id",
     "name",
-    "version",
+    "appVersion",
     "entry"
   ],
   "properties": {
-    "manifestVersion": {
+    "version": {
       "type": "string",
       "enum": ["0.1"],
       "description": "Manifest schema version."
@@ -29,10 +29,10 @@
       "maxLength": 80,
       "description": "Human-readable app display name."
     },
-    "version": {
+    "appVersion": {
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$",
-      "description": "Semantic version (MAJOR.MINOR.PATCH)."
+      "description": "Semantic version of the app (MAJOR.MINOR.PATCH)."
     },
     "entry": {
       "type": "string",

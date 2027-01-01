@@ -247,13 +247,13 @@ components:
       description: Error response
       content: {application/json: {schema: {$ref: "#/components/schemas/ErrorResponse"}}}
   schemas:
-    ErrorResponse: {type: object, required: [code, message], properties: {code: {type: string, enum: [invalid_argument, unauthorized, not_found, conflict, rate_limited, upstream_error, budget_exceeded, internal_error]}, message: {type: string}, details: {type: object, additionalProperties: true}}}
+    ErrorResponse: {type: object, required: [code, message], properties: {code: {type: string, enum: [INVALID_ARGUMENT, UNAUTHORIZED, NOT_FOUND, CONFLICT, RATE_LIMITED, UPSTREAM_ERROR, BUDGET_EXCEEDED, INTERNAL_ERROR]}, message: {type: string}, details: {type: object, additionalProperties: true}}}
     ModelInfo: {type: object, required: [id, provider, name], properties: {id: {type: string}, provider: {type: string}, name: {type: string}, supportsTools: {type: boolean}}}
     App: {type: object, required: [id, name, version, entry, createdAt, updatedAt], properties: {id: {type: string}, name: {type: string}, description: {type: string}, version: {type: string}, entry: {type: string}, currentSnapshotId: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}}
     CreateAppRequest: {type: object, required: [name], properties: {name: {type: string, minLength: 1, maxLength: 80}, description: {type: string, maxLength: 500}, entry: {type: string, default: index.html}}}
     UpdateAppRequest: {type: object, properties: {name: {type: string, minLength: 1, maxLength: 80}, description: {type: string, maxLength: 500}, entry: {type: string}}}
     FileEntry: {type: object, required: [path, sizeBytes, sha256], properties: {path: {type: string}, sizeBytes: {type: integer, format: int64}, sha256: {type: string}, updatedAt: {type: string, format: date-time}}}
-    FileContent: {type: object, required: [path, content], properties: {path: {type: string}, content: {type: string}, encoding: {type: string, enum: [utf-8, base64], default: utf-8}}}
+    FileContent: {type: object, required: [path, content], properties: {path: {type: string}, content: {type: string}, encoding: {type: string, enum: [UTF8, BASE64], default: UTF8}}}
     Snapshot: {type: object, required: [id, appId, message, createdAt], properties: {id: {type: string}, appId: {type: string}, message: {type: string}, rootHash: {type: string}, createdAt: {type: string, format: date-time}}}
     FileDiff: {type: object, required: [path, status, patch], properties: {path: {type: string}, status: {type: string, enum: [added, modified, deleted]}, patch: {type: string}}}
     BundleMeta: {type: object, required: [id, appId, version, sha256, sizeBytes, createdAt], properties: {id: {type: string}, appId: {type: string}, version: {type: string}, sha256: {type: string}, sizeBytes: {type: integer, format: int64}, createdAt: {type: string, format: date-time}}}

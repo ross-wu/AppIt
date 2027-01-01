@@ -1,8 +1,8 @@
 {
-  "manifestVersion": "0.1",
+  "version": "0.1",
   "id": "com.example.water-tracker",
   "name": "Water Tracker",
-  "version": "0.1.0",
+  "appVersion": "0.1.0",
   "entry": "index.html",
   "routing": "spa",
   "description": "Simple daily water intake tracker that works fully offline.",
