@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: AppIt Kernel API
   version: 0.1.0
-  description: HTTP REST and SSE API exposed by appit-kernel. Part 1 covers health, models, apps, files, snapshots, and bundles.
+  description: HTTP REST and SSE API exposed by appit-kernel covering health, models, apps, files, snapshots, bundles, sessions, messages, and SSE streaming.
 servers:
   - {url: "http://127.0.0.1:8080", description: Local kernel instance}
 security:
@@ -170,17 +170,84 @@ paths:
           headers: {X-AppIt-SHA256: {schema: {type: string}}}
           content: {application/zip: {schema: {type: string, format: binary}}}
         "404": {$ref: "#/components/responses/Error"}
+  /api/v1/sessions:
+    get:
+      summary: List agent sessions
+      parameters: [{name: appId, in: query, required: false, schema: {type: string}}]
+      responses:
+        "200":
+          description: Session list
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Session"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+    post:
+      summary: Create agent session
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/CreateSessionRequest"}}}
+      responses:
+        "201":
+          description: Session created
+          content: {application/json: {schema: {$ref: "#/components/schemas/Session"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/sessions/{sessionId}:
+    parameters: [{$ref: "#/components/parameters/SessionId"}]
+    get:
+      summary: Get session metadata
+      responses:
+        "200":
+          description: Session details
+          content: {application/json: {schema: {$ref: "#/components/schemas/Session"}}}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      summary: Delete session and its messages
+      responses:
+        "204": {description: Session deleted}
+        "404": {$ref: "#/components/responses/Error"}
+  /api/v1/sessions/{sessionId}/messages:
+    parameters: [{$ref: "#/components/parameters/SessionId"}]
+    get:
+      summary: List session messages
+      responses:
+        "200":
+          description: Message history
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Message"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+    post:
+      summary: Send user message and stream agent events over SSE
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/SendMessageRequest"}}}
+      responses:
+        "200":
+          description: Server-Sent Events stream of SSEEvent JSON payloads
+          content: {text/event-stream: {schema: {$ref: "#/components/schemas/SSEEvent"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /api/v1/sessions/{sessionId}/cancel:
+    parameters: [{$ref: "#/components/parameters/SessionId"}]
+    post:
+      summary: Cancel the active agent run in this session
+      responses:
+        "200":
+          description: Cancellation requested
+          content: {application/json: {schema: {$ref: "#/components/schemas/CancelRunResponse"}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
 components:
   securitySchemes:
     bearerAuth: {type: http, scheme: bearer}
   parameters:
     AppId: {name: appId, in: path, required: true, schema: {type: string}}
+    SessionId: {name: sessionId, in: path, required: true, schema: {type: string}}
   responses:
     Error:
       description: Error response
       content: {application/json: {schema: {$ref: "#/components/schemas/ErrorResponse"}}}
   schemas:
-    ErrorResponse: {type: object, required: [code, message], properties: {code: {type: string}, message: {type: string}, details: {type: object, additionalProperties: true}}}
+    ErrorResponse: {type: object, required: [code, message], properties: {code: {type: string, enum: [invalid_argument, unauthorized, not_found, conflict, rate_limited, upstream_error, budget_exceeded, internal_error]}, message: {type: string}, details: {type: object, additionalProperties: true}}}
     ModelInfo: {type: object, required: [id, provider, name], properties: {id: {type: string}, provider: {type: string}, name: {type: string}, supportsTools: {type: boolean}}}
     App: {type: object, required: [id, name, version, entry, createdAt, updatedAt], properties: {id: {type: string}, name: {type: string}, description: {type: string}, version: {type: string}, entry: {type: string}, currentSnapshotId: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}}
     CreateAppRequest: {type: object, required: [name], properties: {name: {type: string, minLength: 1, maxLength: 80}, description: {type: string, maxLength: 500}, entry: {type: string, default: index.html}}}
@@ -190,3 +257,11 @@ components:
     Snapshot: {type: object, required: [id, appId, message, createdAt], properties: {id: {type: string}, appId: {type: string}, message: {type: string}, rootHash: {type: string}, createdAt: {type: string, format: date-time}}}
     FileDiff: {type: object, required: [path, status, patch], properties: {path: {type: string}, status: {type: string, enum: [added, modified, deleted]}, patch: {type: string}}}
     BundleMeta: {type: object, required: [id, appId, version, sha256, sizeBytes, createdAt], properties: {id: {type: string}, appId: {type: string}, version: {type: string}, sha256: {type: string}, sizeBytes: {type: integer, format: int64}, createdAt: {type: string, format: date-time}}}
+    Session: {type: object, required: [id, appId, modelId, status, createdAt, updatedAt], properties: {id: {type: string}, appId: {type: string}, modelId: {type: string}, title: {type: string}, status: {type: string, enum: [idle, running]}, activeRunId: {type: string}, createdAt: {type: string, format: date-time}, updatedAt: {type: string, format: date-time}}}
+    CreateSessionRequest: {type: object, required: [appId], properties: {appId: {type: string}, modelId: {type: string}, title: {type: string, maxLength: 120}}}
+    Message: {type: object, required: [id, sessionId, role, content, createdAt], properties: {id: {type: string}, sessionId: {type: string}, role: {type: string, enum: [user, assistant, tool, system]}, content: {type: string}, toolCalls: {type: array, items: {$ref: "#/components/schemas/ToolCall"}}, usage: {$ref: "#/components/schemas/TokenUsage"}, createdAt: {type: string, format: date-time}}}
+    SendMessageRequest: {type: object, required: [content], properties: {content: {type: string, minLength: 1}, modelId: {type: string}, maxSteps: {type: integer, minimum: 1, maximum: 30}}}
+    CancelRunResponse: {type: object, required: [sessionId, runId, status], properties: {sessionId: {type: string}, runId: {type: string}, status: {type: string, enum: [cancelling, idle]}}}
+    ToolCall: {type: object, required: [id, name, args], properties: {id: {type: string}, name: {type: string}, args: {type: object, additionalProperties: true}, result: {type: object, additionalProperties: true}, error: {type: string}}}
+    TokenUsage: {type: object, required: [inputTokens, outputTokens], properties: {inputTokens: {type: integer, minimum: 0}, outputTokens: {type: integer, minimum: 0}, totalTokens: {type: integer, minimum: 0}}}
+    SSEEvent: {type: object, required: [event, runId, data], properties: {event: {type: string, enum: [run_started, delta, tool_call, tool_result, diff, snapshot, done, error]}, runId: {type: string}, seq: {type: integer, minimum: 0}, data: {type: object, additionalProperties: true}}}
