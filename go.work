@@ -1,0 +1,8 @@
+go 1.24
+
+use (
+	./cli/go
+	./kernel
+	./pkg/go
+	./web/server
+)

@@ -1,0 +1,29 @@
+# Go binaries & test artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+bin/
+
+# Local SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# Environment & secrets
+.env
+.env.*
+
+# Web frontend artifacts
+node_modules/
+dist/
+
+# OS & editor files
+.DS_Store
+.idea/
+.vscode/
