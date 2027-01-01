@@ -1,0 +1,26 @@
+{
+  "manifestVersion": "0.1",
+  "id": "com.example.water-tracker",
+  "name": "Water Tracker",
+  "version": "0.1.0",
+  "entry": "index.html",
+  "routing": "spa",
+  "description": "Simple daily water intake tracker that works fully offline.",
+  "icon": "assets/icon.png",
+  "orientation": "portrait",
+  "targets": ["mobile", "tablet", "desktop"],
+  "offline": true,
+  "allowRemix": true,
+  "permissions": {
+    "network": {
+      "enabled": false,
+      "allowedOrigins": []
+    },
+    "device": ["clipboard", "haptics"],
+    "aiBridge": false
+  },
+  "author": {
+    "displayName": "Alex",
+    "createdWith": "AppIt"
+  }
+}

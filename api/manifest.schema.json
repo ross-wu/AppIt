@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ross-wu/AppIt/api/manifest.schema.json",
+  "title": "AppIt Manifest (v0.1)",
+  "description": "Schema for appit.json inside an .appit.zip bundle.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifestVersion",
+    "id",
+    "name",
+    "version",
+    "entry"
+  ],
+  "properties": {
+    "manifestVersion": {
+      "type": "string",
+      "enum": ["0.1"],
+      "description": "Manifest schema version."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
+      "description": "Unique lowercase app identifier."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "Human-readable app display name."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$",
+      "description": "Semantic version (MAJOR.MINOR.PATCH)."
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*\\.html$",
+      "description": "Safe relative path to the entry HTML file."
+    },
+    "routing": {
+      "type": "string",
+      "enum": ["spa", "mpa"],
+      "default": "spa",
+      "description": "Client routing mode for local HTTP serving."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Short summary of what the app does."
+    },
+    "icon": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*\\.(png|svg|webp|ico)$",
+      "description": "Safe relative path to the app icon asset."
+    },
+    "orientation": {
+      "type": "string",
+      "enum": ["any", "portrait", "landscape"],
+      "default": "any",
+      "description": "Preferred screen orientation."
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["mobile", "tablet", "desktop"]
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "default": ["mobile", "tablet", "desktop"],
+      "description": "Supported device form factors."
+    },
+    "offline": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the app works fully offline."
+    },
+    "allowRemix": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether others may fork and customize this app."
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "network": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "allowedOrigins": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$"
+              },
+              "uniqueItems": true,
+              "default": []
+            }
+          }
+        },
+        "device": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "clipboard",
+              "haptics",
+              "camera",
+              "microphone",
+              "notifications"
+            ]
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "aiBridge": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "author": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdWith": {
+          "type": "string",
+          "maxLength": 80
+        }
+      }
+    }
+  }
+}
